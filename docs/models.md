@@ -1,5 +1,35 @@
 # Model catalog policy
 
+## December 25, 2026 refresh
+
+Checked against official provider documentation on December 25, 2026. Defaults (Sonnet 5.5, Gemini 3.8 Flash, GPT-6.1 Sol), the archive models, and every saved selection that is still valid are unchanged.
+
+| Provider | Change | Old | New | Notes |
+| --- | --- | --- | --- | --- |
+| Anthropic | Added | | `claude-sonnet-5-6` | Released Dec 21. $2 / $10 per 1M. Default effort is `medium`, not Sonnet 5.5's `high`. Thinking cannot be turned off; the app never sends a `thinking` setting. |
+| Anthropic | Added | | `claude-opus-5-6` | Released Dec 21. $4 / $20. Requires 30-day data retention, so organizations without it get a 400 error from the API. |
+| Anthropic | Added | | `claude-fable-5-2` | Released Nov 9. $8 / $40, cheaper than Fable 5.1 ($10 / $50). |
+| Google | Migrated | `gemini-4-argon` | `gemini-4-carbon` | Argon is deprecated; since Dec 15 Google routes it to Carbon at the same $4 / $20. |
+| Google | Migrated | `gemini-2.5-pro` | `gemini-3.8-flash` | Shut down Dec 1; Google routes the endpoint to 3.8 Flash. |
+| Google | Migrated | `gemini-2.5-flash` | `gemini-3.5-flash-lite` | Shut down Dec 1; Google routes the endpoint to 3.5 Flash-Lite. |
+| Google | Added | | `gemini-4-carbon` | Stable flagship reasoning, $4 / $20. Ignores `temperature`. Google advises a limit of at least 32,768 output tokens, so that is the floor. No explicit caching (the app never uses it). |
+| Google | Added | | `gemini-helium` | Stable, released Dec 18, $1.50 / $7.50. Google's recommended general-purpose model; it succeeds Gemini 4 Hydrogen. Output floor 65,536, as Google advises. |
+| Google | Added | | `gemini-4-neon` | Stable, $3 / $15. Faster frontier reasoning. Output floor 65,536. |
+| OpenAI | Added | | `gpt-6.3-astra`, `gpt-6.2-astra` | $8 / $40, Chat Completions supported. Sent with `low` reasoning and a 32,768-token floor like the other GPT-6 reasoning models. |
+| OpenAI | Added | | `gpt-6.2-sol` | $2 / $10, Chat Completions supported. **Assumption:** it takes the same settings as GPT-6.1 Sol (medium reasoning, 32,768 floor, section 6A and the voice exemplar), because it fills the same role. Nothing has been observed on it yet. Remove `calibration:'develop'` if it narrates well without it. |
+
+Labels now show current prices. Gemini 3.8 Flash and 3.6 Flash double on Jan 1, 2027 ($0.75 / $3.75 becomes $1.50 / $7.50), and Gemini 4 cache writes cost 1.25x from Jan 12, 2027 (the app does not write explicit caches).
+
+Not added: Claude Mythos (limited availability); Gemini 4 Hydrogen (superseded by Helium at the same price); the OpenAI cyber, law, healthcare, and life-sciences variants; and image, audio, realtime, and embedding models. `gemini-2.5-flash-lite` stays out because Google limits it to previous users. No entry in the catalog is deprecated by its provider.
+
+Not verifiable from documentation, so the first live turn on each is the test:
+- **Gemini 4 request shape.** Google's pages for Carbon, Helium, and Neon show only Interactions API examples. The Helium and Neon pages say they work "across both" `generateContent` and the Interactions API; the Carbon page does not say. The app sends `streamGenerateContent`, and no page states that it is supported.
+- **Gemini thought signatures.** Google says client-managed `generateContent` histories should return prior model turns and thought signatures unchanged. The app stores only plain text, so it cannot. The effect on Gemini 4 quality is unknown.
+- **Claude API version.** The app still sends `anthropic-version: 2023-06-01` and omits sampling parameters from every Claude 5.x request. Version `2026-10-21` rejects `temperature`, `top_p`, and `top_k` even at default values, which only matters if the version is changed. Haiku 4.5 is the one Claude entry that still gets `temperature`. Anthropic's pages do not say whether `2023-06-01` stays supported.
+- **Account access** to any model, and storytelling quality.
+
+Sources: [Claude models](https://platform.claude.com/docs/en/models/overview), [Claude deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations), [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing), [Claude Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview), [Claude Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview), [Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview), [API version 2026-10-21](https://platform.claude.com/docs/en/api/migration-2026-10-21), [OpenAI models](https://developers.openai.com/api/docs/models), [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations), [OpenAI pricing](https://developers.openai.com/api/docs/pricing), [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra), [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [Gemini models](https://ai.google.dev/gemini-api/docs/models), [Gemini deprecations](https://ai.google.dev/gemini-api/docs/deprecations), [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Gemini latest models](https://ai.google.dev/gemini-api/docs/latest-model).
+
 ## Narrator voice routing (November 11, 2026)
 
 Catalog entries marked `calibration:'develop'` (`gpt-6.1-sol`, `gpt-6-luna`, `gpt-5.6-luna`) get section 6A and a short voice exemplar (`VOICE_EXEMPLAR` in `js/models.js`, about 270 words) in the HOST MODEL CONTEXT note at the end of each request. The exemplar is uncached and adds roughly 350 tokens per turn. It is campaign-neutral on purpose, and must stay free of the framework's banned vocabulary. Mark a model only after observing flat, procedural narration from it. Claude and Gemini are unmarked: Gemini already writes with a strong voice, and 6A's development guidance would add length to a model that over-narrates.
